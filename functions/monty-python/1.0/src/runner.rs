@@ -1,4 +1,4 @@
-use monty::MontyRun;
+use monty::MontyRepl;
 use monty_types::{
     CollectedStreams, CompileOptions, MontyObject, PrintStream, PrintWriter, ResourceLimits,
     ResourceTracker,
@@ -12,7 +12,8 @@ const MAX_RUN_TIME: Duration = Duration::from_millis(100);
 const MAX_RUN_TIME: Duration = Duration::from_secs(5);
 
 const MAX_PRINT_BYTES: usize = 1 << 20;
-const JSON_ENCODER: &str = "import json\njson.dumps(value)";
+const RESULT_NAME: &str = "__monty_result";
+const JSON_ENCODER: &str = "import json\njson.dumps(__monty_result)";
 
 #[derive(Debug)]
 pub struct RunResult {
@@ -22,53 +23,43 @@ pub struct RunResult {
 }
 
 pub fn run(code: &str) -> Result<RunResult, String> {
+    let limits = ResourceLimits {
+        max_feed_duration: Some(MAX_RUN_TIME),
+        ..ResourceLimits::default()
+    };
+    let mut repl = MontyRepl::new(
+        SCRIPT_NAME,
+        ResourceTracker::new(limits),
+        CompileOptions::default(),
+    );
+
     let mut streams = CollectedStreams::default();
-    let value = execute(
-        code,
-        vec![],
-        vec![],
-        PrintWriter::CollectStreams(&mut streams, Some(MAX_PRINT_BYTES)),
-    )?;
+    let value = repl
+        .feed_run(
+            code,
+            vec![],
+            PrintWriter::CollectStreams(&mut streams, Some(MAX_PRINT_BYTES)),
+        )
+        .map_err(|e| e.to_string())?;
 
     Ok(RunResult {
-        result: encode_json(value)?,
+        result: encode_json(&mut repl, value)?,
         stdout: stream_text(&streams, PrintStream::Stdout),
         stderr: stream_text(&streams, PrintStream::Stderr),
     })
 }
 
 // Encoded by the sandbox's own `json.dumps`, so the output follows Python's JSON rules.
-fn encode_json(value: MontyObject) -> Result<String, String> {
-    let encoded = execute(
-        JSON_ENCODER,
-        vec!["value".to_owned()],
-        vec![value],
-        PrintWriter::Disabled,
-    )?;
+fn encode_json(repl: &mut MontyRepl, value: MontyObject) -> Result<String, String> {
+    let encoded = repl
+        .feed_run(
+            JSON_ENCODER,
+            vec![(RESULT_NAME.to_owned(), value)],
+            PrintWriter::Disabled,
+        )
+        .map_err(|e| e.to_string())?;
 
     String::try_from(encoded.as_ref()).map_err(|_| format!("JSON encoder returned {encoded}"))
-}
-
-fn execute(
-    code: &str,
-    input_names: Vec<String>,
-    inputs: Vec<MontyObject>,
-    print_writer: PrintWriter,
-) -> Result<MontyObject, String> {
-    let limits = ResourceLimits {
-        max_feed_duration: Some(MAX_RUN_TIME),
-        ..ResourceLimits::default()
-    };
-
-    MontyRun::new(
-        code.to_owned(),
-        SCRIPT_NAME,
-        input_names,
-        CompileOptions::default(),
-    )
-    .map_err(|e| e.to_string())?
-    .run(inputs, ResourceTracker::new(limits), print_writer)
-    .map_err(|e| e.to_string())
 }
 
 fn stream_text(streams: &CollectedStreams, wanted: PrintStream) -> String {
