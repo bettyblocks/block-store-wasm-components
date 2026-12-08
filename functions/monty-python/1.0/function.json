@@ -1,0 +1,35 @@
+{
+  "label": "Python",
+  "description": "Run Python code in a secure sandbox",
+  "category": "Logic",
+  "icon": {
+    "name": "BracketsCurly",
+    "color": "Orange"
+  },
+  "options": [
+    {
+      "meta": {
+        "type": "MultilineText",
+        "validations": { "required": true }
+      },
+      "name": "code",
+      "label": "Code",
+      "info": "Python code. The result is the value of the final expression.",
+      "configuration": {
+        "placeholder": "sum(range(10))"
+      }
+    },
+    {
+      "meta": {
+        "type": "Output",
+        "validations": { "required": true },
+        "output": {
+          "type": "Text"
+        }
+      },
+      "name": "as",
+      "label": "As"
+    }
+  ],
+  "yields": "NONE"
+}
