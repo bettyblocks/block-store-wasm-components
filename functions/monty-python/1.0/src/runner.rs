@@ -1,6 +1,7 @@
 use monty::MontyRun;
 use monty_types::{
-    CollectedStreams, CompileOptions, PrintStream, PrintWriter, ResourceLimits, ResourceTracker,
+    CollectedStreams, CompileOptions, MontyObject, PrintStream, PrintWriter, ResourceLimits,
+    ResourceTracker,
 };
 use std::time::Duration;
 
@@ -11,6 +12,7 @@ const MAX_RUN_TIME: Duration = Duration::from_millis(100);
 const MAX_RUN_TIME: Duration = Duration::from_secs(5);
 
 const MAX_PRINT_BYTES: usize = 1 << 20;
+const JSON_ENCODER: &str = "import json\njson.dumps(value)";
 
 #[derive(Debug)]
 pub struct RunResult {
@@ -20,32 +22,53 @@ pub struct RunResult {
 }
 
 pub fn run(code: &str) -> Result<RunResult, String> {
-    let mut runner = MontyRun::new(
-        code.to_owned(),
-        SCRIPT_NAME,
+    let mut streams = CollectedStreams::default();
+    let value = execute(
+        code,
         vec![],
-        CompileOptions::default(),
-    )
-    .map_err(|e| e.to_string())?;
+        vec![],
+        PrintWriter::CollectStreams(&mut streams, Some(MAX_PRINT_BYTES)),
+    )?;
 
+    Ok(RunResult {
+        result: encode_json(value)?,
+        stdout: stream_text(&streams, PrintStream::Stdout),
+        stderr: stream_text(&streams, PrintStream::Stderr),
+    })
+}
+
+// Encoded by the sandbox's own `json.dumps`, so the output follows Python's JSON rules.
+fn encode_json(value: MontyObject) -> Result<String, String> {
+    let encoded = execute(
+        JSON_ENCODER,
+        vec!["value".to_owned()],
+        vec![value],
+        PrintWriter::Disabled,
+    )?;
+
+    String::try_from(encoded.as_ref()).map_err(|_| format!("JSON encoder returned {encoded}"))
+}
+
+fn execute(
+    code: &str,
+    input_names: Vec<String>,
+    inputs: Vec<MontyObject>,
+    print_writer: PrintWriter,
+) -> Result<MontyObject, String> {
     let limits = ResourceLimits {
         max_feed_duration: Some(MAX_RUN_TIME),
         ..ResourceLimits::default()
     };
-    let mut streams = CollectedStreams::default();
-    let value = runner
-        .run(
-            vec![],
-            ResourceTracker::new(limits),
-            PrintWriter::CollectStreams(&mut streams, Some(MAX_PRINT_BYTES)),
-        )
-        .map_err(|e| e.to_string())?;
 
-    Ok(RunResult {
-        result: value.to_string(),
-        stdout: stream_text(&streams, PrintStream::Stdout),
-        stderr: stream_text(&streams, PrintStream::Stderr),
-    })
+    MontyRun::new(
+        code.to_owned(),
+        SCRIPT_NAME,
+        input_names,
+        CompileOptions::default(),
+    )
+    .map_err(|e| e.to_string())?
+    .run(inputs, ResourceTracker::new(limits), print_writer)
+    .map_err(|e| e.to_string())
 }
 
 fn stream_text(streams: &CollectedStreams, wanted: PrintStream) -> String {
@@ -68,12 +91,20 @@ mod tests {
 
     #[test]
     fn nice_list_comprehension() {
-        assert_eq!(run("z = [[1,2,3],[4,5,6],[7,8,9]]\n[x for y in z for x in y]").unwrap().result, "[1, 2, 3, 4, 5, 6, 7, 8, 9]");
+        assert_eq!(
+            run("z = [[1,2,3],[4,5,6],[7,8,9]]\n[x for y in z for x in y]")
+                .unwrap()
+                .result,
+            "[1, 2, 3, 4, 5, 6, 7, 8, 9]"
+        );
     }
 
     #[test]
-    fn json_works() {
-        assert_eq!(run("import json\njson.dumps({'test': True})").unwrap().result, r#"{"test": true}"#);
+    fn encodes_a_json_string_again() {
+        let result = run("import json\njson.dumps({'test': True})")
+            .unwrap()
+            .result;
+        assert_eq!(result, r#""{\"test\": true}""#);
     }
 
     #[test]
@@ -84,6 +115,27 @@ mod tests {
     #[test]
     fn collects_stdout() {
         assert_eq!(run("print('hi')").unwrap().stdout, "hi\n");
+    }
+
+    #[test]
+    fn encodes_strings_as_json() {
+        assert_eq!(run("'a\"b'").unwrap().result, r#""a\"b""#);
+    }
+
+    #[test]
+    fn encodes_collections_as_json() {
+        let result = run("{'a': [1, 2.5, True, None]}").unwrap().result;
+        assert_eq!(result, r#"{"a": [1, 2.5, true, null]}"#);
+    }
+
+    #[test]
+    fn encodes_no_value_as_json_null() {
+        assert_eq!(run("x = 1").unwrap().result, "null");
+    }
+
+    #[test]
+    fn rejects_values_json_cannot_encode() {
+        assert!(run("{1, 2}").unwrap_err().contains("TypeError"));
     }
 
     #[test]
