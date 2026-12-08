@@ -1,0 +1,19 @@
+package betty-blocks:monty-python@1.0.0;
+
+interface monty-python {
+    use betty-blocks-types:types/types@3.2.0.{json-string};
+
+    record output {
+        // The value of the final expression, encoded as JSON.
+        %result: json-string,
+        stdout: string,
+        stderr: string,
+    }
+
+    // Runs Python in the Monty sandbox. An uncaught exception is returned as the error.
+    run: func(code: string) -> result<output, string>;
+}
+
+world main {
+    export monty-python;
+}
