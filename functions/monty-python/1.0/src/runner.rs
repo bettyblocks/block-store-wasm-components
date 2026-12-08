@@ -1,7 +1,7 @@
 use monty::MontyRepl;
 use monty_types::{
-    CollectedStreams, CompileOptions, MontyObject, PrintStream, PrintWriter, ResourceLimits,
-    ResourceTracker,
+    CollectedStreams, CompileOptions, MontyObject, OsPolicy, PrintStream, PrintWriter,
+    ResourceLimits, ResourceTracker, SleepMode,
 };
 use std::time::Duration;
 
@@ -32,6 +32,11 @@ pub fn run(code: &str) -> Result<RunResult, String> {
         ResourceTracker::new(limits),
         CompileOptions::default(),
     );
+    // Sleeps do not count as execution time, so waiting would bypass the run limit.
+    repl.set_os_policy(OsPolicy {
+        sleep: SleepMode::Zero,
+        ..OsPolicy::default()
+    });
 
     let mut streams = CollectedStreams::default();
     let value = repl

@@ -9,6 +9,9 @@ use crate::bindings::exports::betty_blocks::monty_python::monty_python::{Guest, 
 
 mod runner;
 
+#[cfg(test)]
+mod sandbox_tests;
+
 struct MontyPython;
 
 impl Guest for MontyPython {
