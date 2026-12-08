@@ -5,7 +5,11 @@ use monty_types::{
 use std::time::Duration;
 
 const SCRIPT_NAME: &str = "main.py";
+#[cfg(test)]
+const MAX_RUN_TIME: Duration = Duration::from_millis(100);
+#[cfg(not(test))]
 const MAX_RUN_TIME: Duration = Duration::from_secs(5);
+
 const MAX_PRINT_BYTES: usize = 1 << 20;
 
 #[derive(Debug)]
@@ -63,6 +67,21 @@ mod tests {
     }
 
     #[test]
+    fn nice_list_comprehension() {
+        assert_eq!(run("z = [[1,2,3],[4,5,6],[7,8,9]]\n[x for y in z for x in y]").unwrap().result, "[1, 2, 3, 4, 5, 6, 7, 8, 9]");
+    }
+
+    #[test]
+    fn json_works() {
+        assert_eq!(run("import json\njson.dumps({'test': True})").unwrap().result, r#"{"test": true}"#);
+    }
+
+    #[test]
+    fn return_object() {
+        assert_eq!(run("{'test': True}").unwrap().result, r#"{"test": true}"#);
+    }
+
+    #[test]
     fn collects_stdout() {
         assert_eq!(run("print('hi')").unwrap().stdout, "hi\n");
     }
@@ -76,7 +95,7 @@ mod tests {
 
     #[test]
     fn serves_spam_spam_bacon_and_spam() {
-        let menu = "menu = ['SPAM', 'SPAM', 'BACON', 'AND', 'SPAM']\nprint(' '.join(menu))\nmenu.count('SPAM')";
+        let menu = "i = 2\nmenu = ['SPAM'] * i + ['BACON', 'AND', 'SPAM']\nprint(' '.join(menu))\nmenu.count('SPAM')";
         let result = run(menu).unwrap();
         assert_eq!(result.stdout, "SPAM SPAM BACON AND SPAM\n");
         assert_eq!(result.result, "3");
