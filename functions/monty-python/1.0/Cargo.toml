@@ -10,7 +10,6 @@ crate-type = ["cdylib"]
 [dependencies]
 monty = "1.7.0"
 monty-types = "1.7.0"
-serde_json.workspace = true
 wit-bindgen.workspace = true
 
 [dev-dependencies]

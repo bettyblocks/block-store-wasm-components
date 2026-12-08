@@ -4,7 +4,9 @@ mod bindings {
     wasmtime_testing_helper::setup!(Main);
 }
 
-fn run(code: &str) -> Result<String, String> {
+fn run(
+    code: &str,
+) -> Result<bindings::exports::betty_blocks::monty_python::monty_python::Output, String> {
     let harness = bindings::harness();
     let mut component = bindings::instantiate(harness);
 
@@ -16,22 +18,23 @@ fn run(code: &str) -> Result<String, String> {
 }
 
 #[test]
-fn it_returns_the_value_and_stdout_as_json() {
-    let result = run("print('hi')\nsum(range(10))").unwrap();
+fn it_returns_the_result_stdout_and_stderr() {
+    let output =
+        run("import sys\nprint('out')\nprint('err', file=sys.stderr)\nsum(range(10))").unwrap();
 
-    assert_eq!(result, r#"{"stdout":"hi\n","value":"45"}"#);
+    assert_eq!(output.result, "45");
+    assert_eq!(output.stdout, "out\n");
+    assert_eq!(output.stderr, "err\n");
 }
 
 #[test]
 fn it_serves_spam_spam_bacon_and_spam() {
     let menu = "menu = ['SPAM', 'SPAM', 'BACON', 'AND', 'SPAM']\nprint(' '.join(menu))\nmenu.count('SPAM')";
 
-    let result = run(menu).unwrap();
+    let output = run(menu).unwrap();
 
-    assert_eq!(
-        result,
-        r#"{"stdout":"SPAM SPAM BACON AND SPAM\n","value":"3"}"#
-    );
+    assert_eq!(output.stdout, "SPAM SPAM BACON AND SPAM\n");
+    assert_eq!(output.result, "3");
 }
 
 #[test]

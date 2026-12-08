@@ -5,16 +5,18 @@ mod bindings {
     export!(MontyPython);
 }
 
-use crate::bindings::exports::betty_blocks::monty_python::monty_python::Guest;
+use crate::bindings::exports::betty_blocks::monty_python::monty_python::{Guest, Output};
 
 mod runner;
 
 struct MontyPython;
 
 impl Guest for MontyPython {
-    fn run(code: String) -> Result<String, String> {
-        let result = runner::run(&code)?;
-
-        Ok(serde_json::json!({ "value": result.value, "stdout": result.stdout }).to_string())
+    fn run(code: String) -> Result<Output, String> {
+        runner::run(&code).map(|run| Output {
+            result: run.result,
+            stdout: run.stdout,
+            stderr: run.stderr,
+        })
     }
 }

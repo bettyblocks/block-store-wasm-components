@@ -1,5 +1,7 @@
 use monty::MontyRun;
-use monty_types::{CompileOptions, PrintWriter, ResourceLimits, ResourceTracker};
+use monty_types::{
+    CollectedStreams, CompileOptions, PrintStream, PrintWriter, ResourceLimits, ResourceTracker,
+};
 use std::time::Duration;
 
 const SCRIPT_NAME: &str = "main.py";
@@ -8,8 +10,9 @@ const MAX_PRINT_BYTES: usize = 1 << 20;
 
 #[derive(Debug)]
 pub struct RunResult {
-    pub value: String,
+    pub result: String,
     pub stdout: String,
+    pub stderr: String,
 }
 
 pub fn run(code: &str) -> Result<RunResult, String> {
@@ -25,19 +28,29 @@ pub fn run(code: &str) -> Result<RunResult, String> {
         max_feed_duration: Some(MAX_RUN_TIME),
         ..ResourceLimits::default()
     };
-    let mut stdout = String::new();
+    let mut streams = CollectedStreams::default();
     let value = runner
         .run(
             vec![],
             ResourceTracker::new(limits),
-            PrintWriter::CollectString(&mut stdout, Some(MAX_PRINT_BYTES)),
+            PrintWriter::CollectStreams(&mut streams, Some(MAX_PRINT_BYTES)),
         )
         .map_err(|e| e.to_string())?;
 
     Ok(RunResult {
-        value: value.to_string(),
-        stdout,
+        result: value.to_string(),
+        stdout: stream_text(&streams, PrintStream::Stdout),
+        stderr: stream_text(&streams, PrintStream::Stderr),
     })
+}
+
+fn stream_text(streams: &CollectedStreams, wanted: PrintStream) -> String {
+    streams
+        .entries()
+        .iter()
+        .filter(|(stream, _)| *stream == wanted)
+        .map(|(_, text)| text.as_str())
+        .collect()
 }
 
 #[cfg(test)]
@@ -46,7 +59,7 @@ mod tests {
 
     #[test]
     fn returns_final_expression() {
-        assert_eq!(run("1 + 2").unwrap().value, "3");
+        assert_eq!(run("1 + 2").unwrap().result, "3");
     }
 
     #[test]
@@ -55,11 +68,18 @@ mod tests {
     }
 
     #[test]
+    fn separates_stderr_from_stdout() {
+        let result = run("import sys\nprint('out')\nprint('err', file=sys.stderr)").unwrap();
+        assert_eq!(result.stdout, "out\n");
+        assert_eq!(result.stderr, "err\n");
+    }
+
+    #[test]
     fn serves_spam_spam_bacon_and_spam() {
         let menu = "menu = ['SPAM', 'SPAM', 'BACON', 'AND', 'SPAM']\nprint(' '.join(menu))\nmenu.count('SPAM')";
         let result = run(menu).unwrap();
         assert_eq!(result.stdout, "SPAM SPAM BACON AND SPAM\n");
-        assert_eq!(result.value, "3");
+        assert_eq!(result.result, "3");
     }
 
     #[test]
