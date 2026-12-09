@@ -174,7 +174,7 @@ impl Params {
             let name = property.name.trim();
             let kind = UniqueType::of_property(name, property.kind).ok_or_else(|| {
                 format!(
-                    "The Unique property \"{name}\" is a {} property, which cannot identify a record: select a text, number or decimal property",
+                    "The Unique property \"{name}\" is a {} property, which cannot identify a record: select a text, email address, list or whole number property",
                     property.kind.to_lowercase().replace('_', " ")
                 )
             })?;
@@ -1723,6 +1723,11 @@ mod tests {
         assert!(
             check(unique(r#"{"A": "a"}"#, "a", "DATE_TIME"))
                 .contains("is a date time property, which cannot identify a record")
+        );
+        // The IDE lets a date be selected (wit-ui-generator's kinds for betty-unique-by).
+        assert!(
+            check(unique(r#"{"A": "a"}"#, "a", "DATE"))
+                .contains("is a date property, which cannot identify a record")
         );
         // A format may name a required column with its *.
         let mut o = options(r#"{"A*": "a"}"#);

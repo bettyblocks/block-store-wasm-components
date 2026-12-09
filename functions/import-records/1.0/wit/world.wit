@@ -1,8 +1,9 @@
-package betty-blocks:import-records@1.0.0;
+package betty-blocks:import-records@1.0.1;
 
 interface import-records {
     use betty-blocks-types:data-api/data-api@3.0.0.{helper-context};
-    use betty-blocks-types:types/types@3.0.0.{betty-model, betty-property-path, betty-value};
+    // types@3.2.0 for betty-unique-by; helper-context comes from data-api@3.0.0, which uses 3.0.0.
+    use betty-blocks-types:types/types@3.2.0.{betty-model, betty-unique-by, betty-value};
 
     // Map options arrive as a JSON string.
     type json-string = string;
@@ -55,22 +56,25 @@ interface import-records {
         delimiter: delimiter,
         model: betty-model,
         import-mapping: json-string,
-        format-mapping: json-string,
-        default-mapping: json-string,
+        // Not required: empty is the same as no mapping.
+        format-mapping: option<json-string>,
+        default-mapping: option<json-string>,
         deduplicate: option<bool>,
-        // A Property option of the Import model: the selected property (a list, as native Upsert's
-        // Unique By gets it), with its name and kind. An option: with no property selected the
-        // platform passes null, which a plain list cannot take (the action fails before the step
-        // runs: `can't access property "length", vec26 is null`).
-        unique-property: option<list<betty-property-path>>,
-        update-mapping: json-string,
+        // A Property option of the Import model: the selected property, with its name and kind.
+        // `betty-unique-by` (a `list<betty-property-path>`) is the type wit-ui-generator turns into
+        // a Property option on the `model` option, as for native Upsert's Unique By; a plain
+        // `list<betty-property-path>` becomes a generic Value with its own schema model. An option:
+        // with no property selected the platform passes null, which a plain list cannot take (the
+        // action fails before the step runs: `can't access property "length", vec26 is null`).
+        unique-property: option<betty-unique-by>,
+        update-mapping: option<json-string>,
         column-check: column-check,
     ) -> result<betty-flat-output, string>;
 }
 
 world import-records-world {
     import betty-blocks-types:data-api/data-api@3.0.0;
-    import betty-blocks-types:types/types@3.0.0;
+    import betty-blocks-types:types/types@3.2.0;
 
     export import-records;
 }

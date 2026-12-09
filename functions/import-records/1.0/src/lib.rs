@@ -12,9 +12,9 @@ mod mapping;
 mod read;
 
 use crate::bindings::betty_blocks_types::data_api::data_api::{HelperContext, request};
-use crate::bindings::betty_blocks_types::types::types::{BettyModel, BettyValue};
+use crate::bindings::betty_blocks_types::types3_2_0::types::{BettyModel, BettyValue};
 use crate::bindings::exports::betty_blocks::import_records::import_records::{
-    BettyFlatOutput, BettyPropertyPath, ColumnCheck as WitColumnCheck, Delimiter, FileType, Guest,
+    BettyFlatOutput, BettyUniqueBy, ColumnCheck as WitColumnCheck, Delimiter, FileType, Guest,
     JsonString,
 };
 use crate::import::{ColumnCheck, Options, Outcome, Params, UniqueProperty};
@@ -30,14 +30,17 @@ impl Guest for ImportRecords {
         delimiter: Delimiter,
         model: BettyModel,
         import_mapping: JsonString,
-        format_mapping: JsonString,
-        default_mapping: JsonString,
+        format_mapping: Option<JsonString>,
+        default_mapping: Option<JsonString>,
         deduplicate: Option<bool>,
-        unique_property: Option<Vec<BettyPropertyPath>>,
-        update_mapping: JsonString,
+        unique_property: Option<BettyUniqueBy>,
+        update_mapping: Option<JsonString>,
         column_check: WitColumnCheck,
     ) -> Result<BettyFlatOutput, String> {
         let url = download::file_url(&file)?;
+        let format_mapping = format_mapping.unwrap_or_default();
+        let default_mapping = default_mapping.unwrap_or_default();
+        let update_mapping = update_mapping.unwrap_or_default();
         let unique_path = unique_property.unwrap_or_default();
         let names: Vec<&str> = unique_path.iter().map(|p| p.name.as_str()).collect();
         import::check_unique_path(&names)?;

@@ -11,7 +11,7 @@ mod bindings {
 use std::sync::{Arc, Mutex};
 
 use bindings::betty_blocks_types::data_api::data_api::HelperContext;
-use bindings::betty_blocks_types::types::types::{BettyModel, BettyPropertyPath};
+use bindings::betty_blocks_types::types3_2_0::types::{BettyModel, BettyPropertyPath};
 use bindings::exports::betty_blocks::import_records::import_records::{
     BettyFlatOutput, ColumnCheck, Delimiter, FileType,
 };
@@ -106,16 +106,16 @@ fn run(status: u16, file: &'static str, deduplicate: bool, column_check: ColumnC
                 name: String::from("Person"),
             },
             &String::from(r#"{"Email*": "email", "Age": "age"}"#),
-            &String::from(r#"{"Age": "number"}"#),
-            &String::from(r#"{"source": "csv"}"#),
+            Some(&String::from(r#"{"Age": "number"}"#)),
+            Some(&String::from(r#"{"source": "csv"}"#)),
             Some(deduplicate),
             // The Unique property option: the selected property with its kind.
-            Some(&[BettyPropertyPath {
+            Some(&vec![BettyPropertyPath {
                 name: String::from("email"),
                 kind: String::from("EMAIL_ADDRESS"),
                 object_fields: None,
             }]),
-            &String::from("null"),
+            Some(&String::from("null")),
             column_check,
         )
         .expect("the component call traps");
@@ -227,12 +227,14 @@ fn a_belongs_to_relation_is_looked_up_and_set_to_the_related_id() {
                 name: String::from("Actor"),
             },
             &String::from(r#"{"Name": "name", "Department": "department.name"}"#),
-            &String::from(""),
-            &String::from(""),
+            // The Format and Default mapping left out: not required.
+            None,
+            None,
             Some(false),
             // No property selected: the platform passes null.
             None,
-            &String::from(""),
+            // The Update mapping left out.
+            None,
             ColumnCheck::Off,
         )
         .expect("the component call traps");

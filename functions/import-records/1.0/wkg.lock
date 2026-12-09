@@ -16,6 +16,6 @@ name = "betty-blocks-types:types"
 registry = "bettyblocksdev.azurecr.io"
 
 [[packages.versions]]
-requirement = "=3.0.0"
-version = "3.0.0"
-digest = "sha256:0a45f282ea939522642d1149ade9bfb59ac5cc0faf5ae80dfd03f7509302e917"
+requirement = "=3.2.0"
+version = "3.2.0"
+digest = "sha256:38fe3242905a54113b37913ea01cf8c3707c4dbad7e22d066186180d815dfd50"
