@@ -1,0 +1,23 @@
+package betty-blocks:inspect-id-token@1.0.0;
+
+interface inspect-id-token {
+    use betty-blocks-types:types/types@3.2.0.{betty-schema-model};
+
+    // A named alias rather than a bare `string`: the platform JSON-parses the value returned with
+    // this type, so later steps can bind `claims.<field>`.
+    type json-string = string;
+
+    inspect-id-token: func(
+        id-token: string,
+        expected-issuer: string,
+        expected-audience: string,
+        // Only types the Claims output on the canvas; the step does not read it.
+        schema-model: option<betty-schema-model>,
+    ) -> result<json-string, string>;
+}
+
+world main {
+    import betty-blocks-types:types/types@3.2.0;
+
+    export inspect-id-token;
+}
