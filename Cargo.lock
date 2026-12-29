@@ -646,6 +646,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "data-api-query"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+ "wit-bindgen 0.58.0",
+]
+
+[[package]]
 name = "debug_unsafe"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
