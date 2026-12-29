@@ -1,0 +1,23 @@
+package betty-blocks:exchange-code-for-tokens@1.0.0;
+
+interface exchange-code-for-tokens {
+    // The record name `betty-flat-output` gives each field its own output in the Block Store.
+    record betty-flat-output {
+        access-token: string,
+        id-token: string,
+    }
+
+    exchange-code-for-tokens: func(
+        token-endpoint: string,
+        client-id: string,
+        client-secret: string,
+        code: string,
+        redirect-uri: string,
+    ) -> result<betty-flat-output, string>;
+}
+
+world main {
+    import wasi:http/outgoing-handler@0.2.6;
+
+    export exchange-code-for-tokens;
+}
